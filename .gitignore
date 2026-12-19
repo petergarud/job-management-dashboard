@@ -1,0 +1,19 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.sqlite3
+
+# Node / React
+node_modules/
+dist/
+build/
+
+# Playwright
+test-results/
+playwright-report/
+
+# Environment / OS
+.env
+.DS_Store
