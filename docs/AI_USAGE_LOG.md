@@ -89,3 +89,57 @@ My decisions and refinements:
 Files changed in this session: `AGENTS.md`, `docs/REQUIREMENTS_FEATURES.md`, `docs/REQUIREMENTS_DELIVERABLES.md`, `README.md`, and this log. No application code was written.
 
 **Total planning time: ~2.25 hours** (roughly 2 hours for the initial Gemini planning and Muse audits, plus ~15 minutes for this final Gemini scope-trimming audit).
+
+## Checkpoint 1: Scaffold, infrastructure, and Django backend — Antigravity / Gemini (Dec 19, 2026, ~10:50pm ET)
+
+To keep implementation controlled and verifiable, I split implementation into three explicit checkpoints (Checkpoint 1: repo scaffold, Docker/Makefile infrastructure, and Django backend; Checkpoint 2: React + TypeScript frontend; Checkpoint 3: Playwright E2E and final audit) and instructed the agent to read `AGENTS.md`, `docs/REQUIREMENTS_FEATURES.md`, `docs/REQUIREMENTS_DELIVERABLES.md`, and this log as the single source of truth without adding unspecified features or dependencies.
+
+What the agent produced:
+- Root `docker-compose.yml` (PostgreSQL 16, Django backend, nginx frontend stub, Playwright `e2e` under `profiles: ["test"]`, loopback-only `127.0.0.1` ports, PostgreSQL port unpublished, clearly labeled dev-only default credentials) and root `Makefile` (`build`, `up`, `test`, `stop`, `clean`).
+- `.dockerignore` files for `backend/`, `frontend/`, and `e2e/`, plus `frontend/nginx.conf` ready for Checkpoint 2.
+- Complete Django 5.1 + DRF 3.15 + `psycopg[binary]` backend (`config` project + single `jobs` app): `Job` and `JobStatus` models with `ON DELETE CASCADE`, `db_index=False` on the FK, and the covering composite index `(job_id, id DESC) INCLUDE (status_type, timestamp)`; `GET /api/health/` readiness check; `GET/POST /api/jobs/`; `GET /api/jobs/paginated/` keyset pagination sharing queryset/serializer logic; row-locked `PATCH /api/jobs/<id>/`; `DELETE /api/jobs/<id>/`; and `GET /api/jobs/<id>/history/`.
+- `backend/Dockerfile` (non-root `appuser`, pinned requirements) and `backend/entrypoint.sh` (waits for Postgres, runs committed migrations, `exec`s `runserver --noreload`).
+- Generated `backend/jobs/migrations/0001_initial.py` inside the Docker container (zero host Python dependency).
+
+Snags encountered and resolved:
+- Docker Desktop was initially stopped on the host; I started it so the agent could proceed.
+- One layer of `postgres:16-alpine` stalled during the initial pull; canceling and retrying `docker compose up -d --build --wait db backend` completed cleanly.
+
+Verification run:
+- Brought up `db` and `backend` via Docker Compose and confirmed both passed healthchecks and applied `jobs.0001_initial`.
+- Smoke-tested all endpoints (`GET /api/health/`, `GET /admin/` 404, non-JSON `POST` 415, `POST /api/jobs/` 400 and 201, `GET /api/jobs/`, `GET /api/jobs/paginated/` with `limit`/`cursor` and 400s, `PATCH /api/jobs/<id>/` with 200/400/404, `GET /api/jobs/<id>/history/` with 200/404, `DELETE /api/jobs/<id>/` with 204/404) and verified `0` orphaned `JobStatus` rows and the exact covering index in PostgreSQL via `psql`.
+
+Time spent: ~10 minutes.
+
+## Checkpoint 2: React + TypeScript frontend and nginx serving — Antigravity / Gemini (Dec 19, 2026, ~11:01pm ET)
+
+After reviewing Checkpoint 1, I approved moving to Checkpoint 2 to build the React + TypeScript + plain CSS frontend and nginx reverse-proxy container.
+
+What the agent produced:
+- Vite + React 18 + TypeScript 5.7 (`strict: true`, zero `any`) setup in `frontend/`, with `frontend/package-lock.json` generated inside a `node:22-alpine` Docker container (no host Node required).
+- Modular frontend architecture: `src/types/job.ts`, `src/api/jobsApi.ts` (relative `/api/` paths, centralized error parsing), `src/utils/formatDate.ts` (`Intl.DateTimeFormat`), `src/hooks/useJobs.ts` (local state updates from mutation responses without full-list refetching, per-job in-flight tracking, dismissible error banner), and components `JobForm`, `JobList`, `JobRow`, `StatusBadge`, and `StatusHistoryModal` (on-demand history fetch on open, auto-refresh if open when that job's status changes, Escape/backdrop close, no client-side history cache).
+- Plain CSS styling (`src/index.css`, `src/App.css`) using CSS custom properties, distinct status badge colors, responsive layout, and accessible labels (`aria-label`, `role="dialog"`, `role="alert"`).
+- Multi-stage `frontend/Dockerfile` (`node:22-alpine` running `npm ci` and `tsc --noEmit && vite build`, then `nginxinc/nginx-unprivileged:1.27-alpine` serving on port 3000).
+
+Verification run:
+- `docker compose up -d --build --wait` -> `tsc --noEmit` and `vite build` succeeded cleanly; `db`, `backend`, and `frontend` all reached `Healthy`.
+- Verified via `curl` against `http://127.0.0.1:3000`: HTML served with `Cache-Control: no-cache` and security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Server: nginx` without version); `/healthz` returns `200 ok`; `/api/jobs/` proxies to backend; `/api/does-not-exist/` returns `404` JSON and `/assets/missing.js` returns `404`; hashed JS bundle returns `Cache-Control: public, max-age=31536000, immutable` and `Content-Encoding: gzip`.
+
+Time spent: ~5 minutes.
+
+## Checkpoint 3: Playwright E2E suite, verification gate, and final audit — Antigravity / Gemini (Dec 19, 2026, ~11:05pm ET)
+
+After reviewing Checkpoint 2, I approved moving to Checkpoint 3 to implement the containerized Playwright E2E test suite, run the full `make clean && make test` gate and repeat verification, and finalize `README.md`.
+
+What the agent produced:
+- `e2e/package.json`, `e2e/package-lock.json` (generated in `node:22-alpine` Docker container), `e2e/playwright.config.ts`, `e2e/Dockerfile` (`mcr.microsoft.com/playwright:v1.50.0-noble` matching `@playwright/test` `1.50.0`), and `e2e/tests/jobs.spec.ts`.
+- E2E tests covering: (1) full job lifecycle (create with `PENDING`, update to `RUNNING` and `COMPLETED`, reload persistence, Job Status History modal showing all 3 entries newest first, delete and reload persistence), (2) client-side empty/whitespace validation, (3) XSS-safe inert text rendering of `<img src=x onerror=...>` job names, and (4) Playwright `request` API check on `GET /api/jobs/paginated/` (`limit`, `cursor`, `{results, next_cursor}`, and `400` on invalid params).
+- Finalized `README.md` (removed planning placeholders, recorded time spent and staged implementation summary matching this log).
+
+Verification run:
+- `make clean && make test` -> cold start succeeded with exit code `0` (4/4 Playwright tests passed in 2.5s).
+- Repeat `make test`, `make stop`, and `make up` -> all succeeded cleanly with no port conflicts or stale-data issues.
+
+Time spent: ~10 minutes.
+
+**Total project time: ~2.7 hours** (~2.25 hours planning + ~25 minutes staged implementation, testing, and documentation).

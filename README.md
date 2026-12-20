@@ -70,7 +70,6 @@ Deliberately out of scope for this take-home: authentication and user accounts, 
 ---
 
 ## Performance Considerations (Scaling to Millions of Jobs)
-*(To be finalized against the finished implementation; the structure and decisions below are settled.)*
 
 The assignment requires `GET /api/jobs/` to list all jobs, and the frontend uses that endpoint. Returning and rendering millions of jobs in one response would not scale — the payload alone would be hundreds of megabytes — so the design below separates what is implemented now from the path to millions of jobs.
 
@@ -94,8 +93,8 @@ Offset/page-number pagination, infinite scroll, a virtualization library, status
 
 ## Time Spent
 - **Planning:** ~2.25 hours (Dec 19, 2026 — initial Gemini planning, Muse cross-check/performance/security audits, and final Gemini scope-trimming audit; see `docs/AI_USAGE_LOG.md`)
-- **Implementation, Testing, Documentation:** *[TBD]*
-- **Total Time:** *[TBD — planning (~2.25 hours) plus the above]*
+- **Implementation, Testing & Documentation:** ~0.4 hours (~25 minutes across three staged checkpoints: backend + infrastructure, React + TypeScript frontend + nginx, and Playwright E2E + verification + README audit)
+- **Total Time:** ~2.7 hours (~2 hours 40 minutes)
 
 ---
 
@@ -107,5 +106,10 @@ I used AI tooling intentionally and directed it rather than passively accepting 
 2. **Requirements, Performance & Security Audits (Muse):** I brought Muse in to audit Gemini's planning docs before writing code. I flagged that AI-usage tracking and performance considerations were under-emphasized, and Muse caught additional blind spots: frontend-to-backend routing inside Docker (relative `/api/` proxy via nginx so Playwright works inside Docker), fresh-clone verification for `make test`, `JobStatus.id` ordering with a covering index, and local-evaluation security defaults (`DEBUG=False`, loopback-only ports, JSON-only API with no CORS). I pushed back where Muse over-reached—keeping `GET /api/jobs/` unpaginated as required (with a separate `/api/jobs/paginated/` endpoint ready for scale), keeping Django `runserver` for the take-home, and keeping the AI log lightweight.
 3. **Final Scope-Trimming Audit (Gemini):** Before starting implementation, I ran one more Gemini session against the original assignment screenshots to verify both **completeness** (nothing required was missed) and **scope** (nothing was overcomplicated). That audit caught that the frontend had become under-specified relative to the prompt's React/TypeScript emphasis, and helped pare down fragile or unnecessary complexity: dropping client-side history caching/invalidation, dropping a variable-based nginx DNS resolver hack, dropping strict CSP/`add_header` gymnastics, making the `e2e` Compose profile mandatory, and explicitly specifying plain CSS, a `useJobs` hook, and per-row in-flight mutation states.
 
-### Implementation & Testing
-- *[TBD — document key prompts used during implementation, refinements made, and any bugs/mistakes the AI made and how they were diagnosed and fixed, based on `docs/AI_USAGE_LOG.md`.]*
+### Staged Implementation & Verification (Antigravity / Gemini)
+Rather than generating the entire repository in one pass, I directed the coding agent through three explicit checkpoints with verification gates between each:
+1. **Checkpoint 1 (Infrastructure & Django Backend):** Scaffolded `docker-compose.yml`, `Makefile`, `.dockerignore` files, `frontend/nginx.conf`, and the Django/DRF/PostgreSQL backend (`config` project + single `jobs` app). Generated the committed initial migration inside Docker so no host Python was required, and verified every API endpoint, covering index, and cascade delete against live PostgreSQL before approving Checkpoint 2.
+2. **Checkpoint 2 (React + TypeScript Frontend & nginx):** Implemented the strict TypeScript frontend (`types/`, `api/jobsApi.ts`, `hooks/useJobs.ts`, modular components including `StatusHistoryModal`, and plain CSS) and generated `frontend/package-lock.json` inside a Node Docker container. Verified `tsc --noEmit && vite build`, nginx serving, `/api/` proxying, cache/gzip headers, and non-SPA `404`s for missing `/api/` and `/assets/` paths before approving Checkpoint 3.
+3. **Checkpoint 3 (Playwright E2E & Final Audit):** Built the containerized Playwright E2E suite (`e2e/` with pinned `@playwright/test` matching `mcr.microsoft.com/playwright:v1.50.0-noble`), generated `e2e/package-lock.json` inside Docker, and verified cold-start `make clean && make test`, repeat `make test`, `make stop`, and `make up`.
+
+Minor snags caught and resolved along the way: Docker Desktop was initially stopped on the host during Checkpoint 1, a single `postgres:16-alpine` image layer stalled on first pull and succeeded on retry, and an unquoted `?limit=2` query string in a zsh smoke-test command triggered globbing before quoting the URL.
