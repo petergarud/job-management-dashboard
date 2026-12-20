@@ -142,4 +142,14 @@ Verification run:
 
 Time spent: ~10 minutes.
 
-**Total project time: ~2.7 hours** (~2.25 hours planning + ~25 minutes staged implementation, testing, and documentation).
+## Final deep review & edge-case verification — Antigravity / Gemini (Dec 19, 2026, ~11:18pm ET)
+
+Before pushing, I asked the agent to do one more full pass over every requirement and edge case to make sure nothing was missed or subtly broken.
+
+What the review verified and caught:
+- **Live query-count and edge-case audit:** Verified via Django `CaptureQueriesContext` inside Docker that `GET /api/jobs/` and `GET /api/jobs/paginated/` each execute **exactly 1 SQL query** (no N+1, no `COUNT(*)`), same-status `PATCH` appends a new `JobStatus` row, unknown fields on `POST`/`PATCH` are ignored, disallowed `Host` headers return `400`, zero `Access-Control-*` headers are sent on cross-origin requests, and oversized (>64 KB) payloads are rejected by both nginx (`413`) and Django (`400`).
+- **Minor UI/test polish caught during review:** Fixed a potential single-frame flash of a previous job's status history when opening `StatusHistoryModal` for a different job (by keying/mounting the modal per `selectedHistoryJob.id` with `isLoading` starting `true`), avoided shifting the `Delete` button label to `"Working..."` during status updates (keeping all row controls disabled with `aria-busy`), and tightened the `GET /api/jobs/paginated/` Playwright cursor assertions to check exact created IDs without a non-null `!` assertion.
+
+Time spent: ~5 minutes.
+
+**Total project time: ~2.75 hours** (~2.25 hours planning + ~30 minutes staged implementation, deep audit, testing, and documentation).

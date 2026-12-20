@@ -72,10 +72,13 @@ export function App() {
         />
       </main>
 
-      <StatusHistoryModal
-        job={selectedHistoryJob}
-        onClose={() => setHistoryJobId(null)}
-      />
+      {selectedHistoryJob && (
+        <StatusHistoryModal
+          key={selectedHistoryJob.id}
+          job={selectedHistoryJob}
+          onClose={() => setHistoryJobId(null)}
+        />
+      )}
     </div>
   );
 }

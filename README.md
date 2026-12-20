@@ -93,8 +93,8 @@ Offset/page-number pagination, infinite scroll, a virtualization library, status
 
 ## Time Spent
 - **Planning:** ~2.25 hours (Dec 19, 2026 — initial Gemini planning, Muse cross-check/performance/security audits, and final Gemini scope-trimming audit; see `docs/AI_USAGE_LOG.md`)
-- **Implementation, Testing & Documentation:** ~0.4 hours (~25 minutes across three staged checkpoints: backend + infrastructure, React + TypeScript frontend + nginx, and Playwright E2E + verification + README audit)
-- **Total Time:** ~2.7 hours (~2 hours 40 minutes)
+- **Implementation, Testing & Documentation:** ~0.5 hours (~30 minutes across three staged checkpoints plus a final edge-case audit: backend + infrastructure, React + TypeScript frontend + nginx, Playwright E2E, and verification)
+- **Total Time:** ~2.75 hours (~2 hours 45 minutes)
 
 ---
 

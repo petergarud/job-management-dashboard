@@ -27,6 +27,7 @@ export function JobRow({
   return (
     <li
       className={`job-row ${isPending ? "job-row--pending" : ""}`}
+      aria-busy={isPending}
       data-testid={`job-row-${job.id}`}
     >
       <div className="job-row__info">
@@ -75,7 +76,7 @@ export function JobRow({
           disabled={isPending}
           onClick={() => void onDelete(job.id)}
         >
-          {isPending ? "Working..." : "Delete"}
+          Delete
         </button>
       </div>
     </li>

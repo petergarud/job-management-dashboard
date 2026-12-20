@@ -135,8 +135,9 @@ test.describe("Job Management Dashboard E2E", () => {
         next_cursor: number | null;
       };
       expect(page1.results).toHaveLength(2);
-      expect(page1.results[0].id).toBeGreaterThan(page1.results[1].id);
-      expect(page1.next_cursor).toBe(page1.results[1].id);
+      expect(page1.results[0].id).toBe(createdIds[2]);
+      expect(page1.results[1].id).toBe(createdIds[1]);
+      expect(page1.next_cursor).toBe(createdIds[1]);
 
       const page2Res = await request.get(
         `/api/jobs/paginated/?limit=2&cursor=${page1.next_cursor}`,
@@ -147,7 +148,7 @@ test.describe("Job Management Dashboard E2E", () => {
         next_cursor: number | null;
       };
       expect(page2.results.length).toBeGreaterThanOrEqual(1);
-      expect(page2.results[0].id).toBeLessThan(page1.next_cursor!);
+      expect(page2.results[0].id).toBe(createdIds[0]);
 
       const badLimit = await request.get("/api/jobs/paginated/?limit=101");
       expect(badLimit.status()).toBe(400);

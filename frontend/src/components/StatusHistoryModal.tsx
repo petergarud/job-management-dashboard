@@ -6,20 +6,16 @@ import { formatTimestamp } from "../utils/formatDate";
 import { StatusBadge } from "./StatusBadge";
 
 interface StatusHistoryModalProps {
-  job: Job | null;
+  job: Job;
   onClose: () => void;
 }
 
 export function StatusHistoryModal({ job, onClose }: StatusHistoryModalProps) {
   const [entries, setEntries] = useState<JobStatusEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!job) {
-      return;
-    }
-
     const controller = new AbortController();
     let active = true;
 
@@ -52,13 +48,9 @@ export function StatusHistoryModal({ job, onClose }: StatusHistoryModalProps) {
       active = false;
       controller.abort();
     };
-  }, [job?.id, job?.updated_at]);
+  }, [job.id, job.updated_at]);
 
   useEffect(() => {
-    if (!job) {
-      return;
-    }
-
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         onClose();
@@ -67,11 +59,7 @@ export function StatusHistoryModal({ job, onClose }: StatusHistoryModalProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [job, onClose]);
-
-  if (!job) {
-    return null;
-  }
+  }, [onClose]);
 
   return (
     <div
