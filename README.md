@@ -92,9 +92,10 @@ Offset/page-number pagination, infinite scroll, a virtualization library, status
 ---
 
 ## Time Spent
-- **Planning:** ~2.25 hours (Dec 19, 2026 — initial Gemini planning, Muse cross-check/performance/security audits, and final Gemini scope-trimming audit; see `docs/AI_USAGE_LOG.md`)
-- **Implementation, Testing & Documentation:** ~0.5 hours (~30 minutes across three staged checkpoints plus a final edge-case audit: backend + infrastructure, React + TypeScript frontend + nginx, Playwright E2E, and verification)
-- **Total Time:** ~2.75 hours (~2 hours 45 minutes)
+- **Planning:** ~2.5 hours (Dec 19, 2026 — initial Gemini planning, Muse cross-check/performance/security audits, and final Gemini scope-trimming audit; see `docs/AI_USAGE_LOG.md`)
+- **Implementation:** ~45 minutes (three staged checkpoints: backend + infrastructure, React + TypeScript frontend + nginx, and containerized Playwright E2E suite)
+- **Manual Testing & Final Review:** ~30 minutes (full manual walkthrough of the UI, API, codebase, and tests after the agent's automated verification)
+- **Total Time:** ~3.75 hours (3 hours 45 minutes)
 
 ---
 
@@ -110,6 +111,7 @@ I used AI tooling intentionally and directed it rather than passively accepting 
 Rather than generating the entire repository in one pass, I directed the coding agent through three explicit checkpoints with verification gates between each:
 1. **Checkpoint 1 (Infrastructure & Django Backend):** Scaffolded `docker-compose.yml`, `Makefile`, `.dockerignore` files, `frontend/nginx.conf`, and the Django/DRF/PostgreSQL backend (`config` project + single `jobs` app). Generated the committed initial migration inside Docker so no host Python was required, and verified every API endpoint, covering index, and cascade delete against live PostgreSQL before approving Checkpoint 2.
 2. **Checkpoint 2 (React + TypeScript Frontend & nginx):** Implemented the strict TypeScript frontend (`types/`, `api/jobsApi.ts`, `hooks/useJobs.ts`, modular components including `StatusHistoryModal`, and plain CSS) and generated `frontend/package-lock.json` inside a Node Docker container. Verified `tsc --noEmit && vite build`, nginx serving, `/api/` proxying, cache/gzip headers, and non-SPA `404`s for missing `/api/` and `/assets/` paths before approving Checkpoint 3.
-3. **Checkpoint 3 (Playwright E2E & Final Audit):** Built the containerized Playwright E2E suite (`e2e/` with pinned `@playwright/test` matching `mcr.microsoft.com/playwright:v1.50.0-noble`), generated `e2e/package-lock.json` inside Docker, and verified cold-start `make clean && make test`, repeat `make test`, `make stop`, and `make up`.
+3. **Checkpoint 3 (Playwright E2E & Final Audit):** Built the containerized Playwright E2E suite (`e2e/` with pinned `@playwright/test` matching `mcr.microsoft.com/playwright:v1.50.0-noble`), generated `e2e/package-lock.json` inside Docker, and verified cold-start `make clean && make test`, repeat `make test`, `make stop`, `make up`, and a fresh-clone `make test`.
+4. **Final Edge-Case Audit & Manual Verification:** Before submitting, I had the agent run a deeper edge-case audit (verifying 1-query SQL counts via `CaptureQueriesContext`, same-status `PATCH` appends, 64 KB body caps, and absence of CORS headers — which also caught a minor single-frame stale flash in `StatusHistoryModal` and a shifting button label in `JobRow`). After the agent finished and its automated checks passed, I also manually went through the entire application, codebase, documentation, and test flows myself to verify everything end-to-end.
 
-Minor snags caught and resolved along the way: Docker Desktop was initially stopped on the host during Checkpoint 1, a single `postgres:16-alpine` image layer stalled on first pull and succeeded on retry, and an unquoted `?limit=2` query string in a zsh smoke-test command triggered globbing before quoting the URL.
+Minor snags caught and resolved along the way: Docker Desktop was initially stopped on the host during Checkpoint 1, a single `postgres:16-alpine` image layer stalled on first pull and succeeded on retry, an unquoted `?limit=2` query string in a zsh smoke-test command triggered globbing before quoting the URL, and the final review caught and fixed the `StatusHistoryModal` stale-frame flash and `JobRow` pending button label shift.

@@ -88,7 +88,7 @@ My decisions and refinements:
 
 Files changed in this session: `AGENTS.md`, `docs/REQUIREMENTS_FEATURES.md`, `docs/REQUIREMENTS_DELIVERABLES.md`, `README.md`, and this log. No application code was written.
 
-**Total planning time: ~2.25 hours** (roughly 2 hours for the initial Gemini planning and Muse audits, plus ~15 minutes for this final Gemini scope-trimming audit).
+**Total planning time: ~2.5 hours** (initial Gemini planning, Muse audits, and final Gemini scope-trimming audit).
 
 ## Checkpoint 1: Scaffold, infrastructure, and Django backend — Antigravity / Gemini (Dec 19, 2026, ~10:50pm ET)
 
@@ -152,4 +152,8 @@ What the review verified and caught:
 
 Time spent: ~5 minutes.
 
-**Total project time: ~2.75 hours** (~2.25 hours planning + ~30 minutes staged implementation, deep audit, testing, and documentation).
+## Manual walkthrough & final verification — Developer (Dec 19, 2026)
+
+After the coding agent finished implementation, automated Playwright E2E tests, edge-case query/security checks, and fresh-clone `make test` verification, I manually went through the running application, codebase, README, and tests myself (~30 minutes) to verify everything end-to-end before submission.
+
+**Total project time: ~3.75 hours** (~2.5 hours planning + ~45 minutes implementation & agent audits + ~30 minutes manual testing and final review).
